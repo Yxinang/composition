@@ -97,6 +97,19 @@
       font-size: 1rem;
     }
 
+    /* 自動設定成功的小提示條 */
+    #autoSetupToast {
+      background: #D1FAE5;
+      color: #065F46;
+      border: 1px solid #A7F3D0;
+      padding: 10px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+      text-align: center;
+      display: none;
+    }
+
     /* 卡片區塊 */
     .card {
       background: var(--card);
@@ -261,10 +274,13 @@
   </header>
 
   <div class="container">
+    <!-- 網址自動帶入成功提示 -->
+    <div id="autoSetupToast">✅ 小文老師的魔法鑰匙已自動設定完成，可以直接開始寫作文囉！</div>
+
     <!-- 老師設定 API Key 區塊 -->
     <div id="apiPanel">
       <strong>🔑 老師專屬設定（學生免操作）</strong>
-      <p style="margin: 6px 0; font-size: 0.9rem;">請輸入 Google Gemini API Key，儲存後會記在這台平板的瀏覽器中，下次上課不用重填。</p>
+      <p style="margin: 6px 0; font-size: 0.9rem;">請輸入 Google Gemini API Key，或直接用帶有 <code>?key=金鑰</code> 的網址開啟此頁面，系統會自動記在這台平板中。</p>
       <div class="api-input-group">
         <input type="password" id="apiKeyInput" placeholder="請貼上 AIza 開頭的 API Key">
         <button class="copy-btn" style="margin-top:0; background:#D97706;" onclick="saveApiKey()">儲存鑰匙</button>
@@ -334,8 +350,31 @@
 在最後加上「💡 小任務：」並提出一個簡單的小問題，鼓勵學生試著把挑選的詞彙加進原本的句子裡，再修改看看。
 `;
 
-    // 初始化檢查 API Key
+    // 初始化：優先檢查網址參數 ?key=...，再檢查瀏覽器儲存紀錄
     window.onload = function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlKey = urlParams.get('key');
+
+      if (urlKey && urlKey.trim() !== '') {
+        // 1. 儲存網址傳進來的金鑰
+        const cleanKey = urlKey.trim();
+        localStorage.setItem('gemini_api_key_309', cleanKey);
+        document.getElementById('apiKeyInput').value = cleanKey;
+
+        // 2. 清除網址列上的 ?key=... 參數，讓網址看起來乾淨且避免外流
+        const cleanUrl = window.location.origin + window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
+
+        // 3. 顯示自動設定成功的綠色提示（4秒後自動消失）
+        const toast = document.getElementById('autoSetupToast');
+        toast.style.display = 'block';
+        setTimeout(() => {
+          toast.style.display = 'none';
+        }, 4000);
+        return;
+      }
+
+      // 若網址沒帶參數，則讀取之前存過的金鑰
       const savedKey = localStorage.getItem('gemini_api_key_309');
       if (!savedKey) {
         document.getElementById('apiPanel').classList.add('show');
@@ -403,7 +442,6 @@
       resultCard.style.display = 'none';
 
       try {
-        // 使用支援系統指令與快速回應的 Gemini 2.5 Flash 模型
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
           method: 'POST',
           headers: {
