@@ -69,7 +69,7 @@
       padding: 0 16px 40px;
     }
 
-    /* API Key 設定面板 */
+    /* 老師設定面板 */
     #apiPanel {
       background: #FFF3CD;
       border: 2px solid #FFEEBA;
@@ -83,21 +83,27 @@
       display: block;
     }
 
-    .api-input-group {
-      display: flex;
-      gap: 10px;
-      margin-top: 10px;
+    .setting-row {
+      margin-top: 12px;
     }
 
-    .api-input-group input {
-      flex: 1;
+    .setting-row label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: bold;
+      margin-bottom: 4px;
+      color: #92400E;
+    }
+
+    .setting-row input {
+      width: 100%;
       padding: 10px 14px;
       border: 1px solid #CCC;
       border-radius: 10px;
-      font-size: 1rem;
+      font-size: 0.95rem;
     }
 
-    /* 自動設定成功的小提示條 */
+    /* 自動設定成功提示 */
     #autoSetupToast {
       background: #D1FAE5;
       color: #065F46;
@@ -128,6 +134,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .tip-badge {
@@ -137,6 +145,20 @@
       padding: 4px 10px;
       border-radius: 12px;
       font-weight: normal;
+    }
+
+    .student-name-input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1.1rem;
+      border: 2px solid #E5E7EB;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      outline: none;
+    }
+
+    .student-name-input:focus, textarea:focus {
+      border-color: var(--primary);
     }
 
     textarea {
@@ -149,10 +171,6 @@
       resize: vertical;
       outline: none;
       transition: border-color 0.2s;
-    }
-
-    textarea:focus {
-      border-color: var(--primary);
     }
 
     .btn-group {
@@ -203,6 +221,14 @@
       background: #F8FAFC;
     }
 
+    .sync-status {
+      font-size: 0.85rem;
+      color: #059669;
+      background: #ECFDF5;
+      padding: 4px 10px;
+      border-radius: 10px;
+    }
+
     .result-content {
       font-size: 1.1rem;
       color: #1E293B;
@@ -235,7 +261,7 @@
       background: var(--secondary);
       color: white;
       border: none;
-      padding: 8px 16px;
+      padding: 10px 16px;
       border-radius: 10px;
       font-size: 0.95rem;
       cursor: pointer;
@@ -275,22 +301,35 @@
 
   <div class="container">
     <!-- 網址自動帶入成功提示 -->
-    <div id="autoSetupToast">✅ 小文老師的魔法鑰匙已自動設定完成，可以直接開始寫作文囉！</div>
+    <div id="autoSetupToast">✅ 小文老師的魔法鑰匙與紀錄表已自動設定完成！</div>
 
-    <!-- 老師設定 API Key 區塊 -->
+    <!-- 老師設定區塊 -->
     <div id="apiPanel">
       <strong>🔑 老師專屬設定（學生免操作）</strong>
-      <p style="margin: 6px 0; font-size: 0.9rem;">請輸入 Google Gemini API Key，或直接用帶有 <code>?key=金鑰</code> 的網址開啟此頁面，系統會自動記在這台平板中。</p>
-      <div class="api-input-group">
+      <p style="margin: 6px 0; font-size: 0.9rem;">設定完成後會自動儲存在這台平板裡。也可直接在網址加上 <code>?key=金鑰&sheet=試算表網址</code> 自動帶入。</p>
+      
+      <div class="setting-row">
+        <label>1. Google Gemini API Key（必填）：</label>
         <input type="password" id="apiKeyInput" placeholder="請貼上 AIza 開頭的 API Key">
-        <button class="copy-btn" style="margin-top:0; background:#D97706;" onclick="saveApiKey()">儲存鑰匙</button>
       </div>
+
+      <div class="setting-row">
+        <label>2. Google 試算表紀錄網址（選填，填入後會自動同步全班紀錄）：</label>
+        <input type="text" id="sheetUrlInput" placeholder="請貼上 https://script.google.com/macros/s/.../exec">
+      </div>
+
+      <button class="copy-btn" style="background:#D97706; width:100%; font-weight:bold;" onclick="saveSettings()">💾 儲存老師設定</button>
     </div>
 
     <!-- 學生輸入區塊 -->
     <div class="card">
       <div class="label-title">
-        <span>✏️ 1. 寫下你的作文段落</span>
+        <span>📛 1. 我是誰</span>
+      </div>
+      <input type="text" id="studentName" class="student-name-input" placeholder="請輸入座號和姓名（例如：05 王小明）">
+
+      <div class="label-title">
+        <span>✏️ 2. 寫下你的作文段落</span>
         <span class="tip-badge">💡 建議一次寫 3～5 句話就好喔！</span>
       </div>
       <textarea id="studentInput" placeholder="例如：今天去公園玩，我玩溜滑梯，溜下來很快，我很開心。&#10;&#10;（小秘訣：可以使用平板鍵盤上的 🎤 麥克風用唸的喔！）"></textarea>
@@ -311,6 +350,7 @@
     <div class="card" id="resultCard">
       <div class="label-title" style="color: #0284C7;">
         <span>🌟 小文老師的魔法建議</span>
+        <span class="sync-status" id="syncStatusBadge" style="display:none;">☁️ 已自動交給老師紀錄</span>
       </div>
       <div class="result-content" id="resultOutput"></div>
       <button class="copy-btn" onclick="copyResult()">📋 複製老師的建議</button>
@@ -350,36 +390,42 @@
 在最後加上「💡 小任務：」並提出一個簡單的小問題，鼓勵學生試著把挑選的詞彙加進原本的句子裡，再修改看看。
 `;
 
-    // 初始化：優先檢查網址參數 ?key=...，再檢查瀏覽器儲存紀錄
+    // 初始化設定
     window.onload = function() {
       const urlParams = new URLSearchParams(window.location.search);
       const urlKey = urlParams.get('key');
+      const urlSheet = urlParams.get('sheet');
+      let autoConfigured = false;
 
       if (urlKey && urlKey.trim() !== '') {
-        // 1. 儲存網址傳進來的金鑰
-        const cleanKey = urlKey.trim();
-        localStorage.setItem('gemini_api_key_309', cleanKey);
-        document.getElementById('apiKeyInput').value = cleanKey;
+        localStorage.setItem('gemini_api_key_309', urlKey.trim());
+        autoConfigured = true;
+      }
 
-        // 2. 清除網址列上的 ?key=... 參數，讓網址看起來乾淨且避免外流
+      if (urlSheet && urlSheet.trim() !== '') {
+        localStorage.setItem('gemini_sheet_url_309', urlSheet.trim());
+        autoConfigured = true;
+      }
+
+      // 讀取現有設定到面板欄位
+      const savedKey = localStorage.getItem('gemini_api_key_309') || '';
+      const savedSheet = localStorage.getItem('gemini_sheet_url_309') || '';
+      const savedStudent = localStorage.getItem('student_name_309') || '';
+
+      document.getElementById('apiKeyInput').value = savedKey;
+      document.getElementById('sheetUrlInput').value = savedSheet;
+      document.getElementById('studentName').value = savedStudent;
+
+      if (autoConfigured) {
+        // 洗掉網址列參數
         const cleanUrl = window.location.origin + window.location.pathname;
         window.history.replaceState({}, document.title, cleanUrl);
 
-        // 3. 顯示自動設定成功的綠色提示（4秒後自動消失）
         const toast = document.getElementById('autoSetupToast');
         toast.style.display = 'block';
-        setTimeout(() => {
-          toast.style.display = 'none';
-        }, 4000);
-        return;
-      }
-
-      // 若網址沒帶參數，則讀取之前存過的金鑰
-      const savedKey = localStorage.getItem('gemini_api_key_309');
-      if (!savedKey) {
+        setTimeout(() => { toast.style.display = 'none'; }, 4500);
+      } else if (!savedKey) {
         document.getElementById('apiPanel').classList.add('show');
-      } else {
-        document.getElementById('apiKeyInput').value = savedKey;
       }
     };
 
@@ -387,14 +433,23 @@
       document.getElementById('apiPanel').classList.toggle('show');
     }
 
-    function saveApiKey() {
+    function saveSettings() {
       const key = document.getElementById('apiKeyInput').value.trim();
+      const sheet = document.getElementById('sheetUrlInput').value.trim();
+
       if (!key) {
-        alert('請輸入有效的 API Key 喔！');
+        alert('請輸入有效的 Gemini API Key 喔！');
         return;
       }
+
       localStorage.setItem('gemini_api_key_309', key);
-      alert('✅ 鑰匙已經成功儲存在這台平板裡囉！');
+      if (sheet) {
+        localStorage.setItem('gemini_sheet_url_309', sheet);
+      } else {
+        localStorage.removeItem('gemini_sheet_url_309');
+      }
+
+      alert('✅ 老師設定已經成功儲存在這台平板裡囉！');
       document.getElementById('apiPanel').classList.remove('show');
     }
 
@@ -407,7 +462,7 @@
       }
     }
 
-    // 簡易 Markdown 轉 HTML（處理標題、粗體、條列）
+    // 簡易 Markdown 轉 HTML
     function formatMarkdown(text) {
       return text
         .replace(/^## (.*$)/gim, '<h2>$1</h2>')
@@ -418,6 +473,32 @@
         .replace(/<\/ol>\s*<ol>/g, '');
     }
 
+    // 傳送紀錄至 Google 試算表
+    async function logToGoogleSheet(studentName, originalText, aiReply) {
+      const sheetUrl = localStorage.getItem('gemini_sheet_url_309');
+      if (!sheetUrl) return false;
+
+      try {
+        // 使用 no-cors 模式確保跨網域傳送給 Google Apps Script 不被瀏覽器阻擋
+        await fetch(sheetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify({
+            studentName: studentName,
+            originalText: originalText,
+            aiReply: aiReply
+          })
+        });
+        return true;
+      } catch (e) {
+        console.error('寫入試算表失敗:', e);
+        return false;
+      }
+    }
+
     async function askTeacher() {
       const apiKey = localStorage.getItem('gemini_api_key_309');
       if (!apiKey) {
@@ -426,20 +507,33 @@
         return;
       }
 
+      const studentName = document.getElementById('studentName').value.trim();
+      if (!studentName) {
+        alert('請先在「1. 我是誰」寫上你的座號和名字喔！😊');
+        document.getElementById('studentName').focus();
+        return;
+      }
+
       const studentText = document.getElementById('studentInput').value.trim();
       if (!studentText) {
         alert('你還沒有寫作文喔！先在格子裡寫幾句話吧 😊');
+        document.getElementById('studentInput').focus();
         return;
       }
+
+      // 記住學生姓名，方便同堂課多次修改
+      localStorage.setItem('student_name_309', studentName);
 
       const submitBtn = document.getElementById('submitBtn');
       const loadingBox = document.getElementById('loadingBox');
       const resultCard = document.getElementById('resultCard');
       const resultOutput = document.getElementById('resultOutput');
+      const syncBadge = document.getElementById('syncStatusBadge');
 
       submitBtn.disabled = true;
       loadingBox.style.display = 'block';
       resultCard.style.display = 'none';
+      syncBadge.style.display = 'none';
 
       try {
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
@@ -471,6 +565,12 @@
         resultOutput.innerHTML = formatMarkdown(aiReply);
         resultCard.style.display = 'block';
         resultCard.scrollIntoView({ behavior: 'smooth' });
+
+        // 同步寫入試算表
+        const synced = await logToGoogleSheet(studentName, studentText, aiReply);
+        if (synced) {
+          syncBadge.style.display = 'inline-block';
+        }
 
       } catch (error) {
         alert('哎呀，小文老師剛剛沒有連上線！請舉手請老師幫忙看看。\n錯誤原因：' + error.message);
